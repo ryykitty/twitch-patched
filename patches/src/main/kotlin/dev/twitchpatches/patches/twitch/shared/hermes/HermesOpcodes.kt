@@ -2,13 +2,23 @@ package dev.twitchpatches.patches.twitch.shared.hermes
 
 internal data class HermesInstruction(val name: String, val args: List<Int>)
 
-internal object HermesOpcodes {
+internal class HermesOpcodes private constructor(val version: Int) {
     private data class Layout(val name: String, val operands: List<String>)
-    private val layouts: List<Layout> = requireNotNull(javaClass.getResourceAsStream("/hermes/hbc98.csv"))
+    private val layouts: List<Layout> = requireNotNull(javaClass.getResourceAsStream("/hermes/hbc$version.csv"))
         .bufferedReader().useLines { lines -> lines.filter { !it.startsWith('#') }.map { line ->
             val parts = line.split(',')
             Layout(parts.first(), parts.drop(1).filter { it.isNotEmpty() })
         }.toList() }
+
+    companion object {
+        /** Bytecode versions whose opcode tables were derived from Hermes and checked against Twitch. */
+        val VERSIONS = listOf(98, 99)
+        private val tables = VERSIONS.associateWith { lazy { HermesOpcodes(it) } }
+
+        fun of(version: Int): HermesOpcodes = requireNotNull(tables[version]) {
+            "Hermes bytecode $version has no inspected opcode table."
+        }.value
+    }
 
     private fun width(type: String): Int = when (type) {
         "Reg8", "UInt8", "Addr8" -> 1
@@ -35,7 +45,7 @@ internal object HermesOpcodes {
         val result = mutableListOf<HermesInstruction>()
         while (cursor < end) {
             val layout = layouts.getOrNull(bytes[cursor++].toInt() and 255)
-                ?: error("Hermes opcode is not in the inspected 98 schema.")
+                ?: error("Hermes opcode is not in the inspected $version schema.")
             val args = layout.operands.map { type ->
                 val width = width(type)
                 require(cursor + width <= end) { "Hermes instruction extends beyond its function." }

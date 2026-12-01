@@ -13,7 +13,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class TurboStartupOfferTest {
-    private fun coroutine(modelArgument: String = "v2") = ImmutableMethod("Lsynthetic/Coroutine;", "invokeSuspend",
+    private fun coroutine(modelArgument: String = "v2", ending: String = "return-object p1") =
+        ImmutableMethod("Lsynthetic/Coroutine;", "invokeSuspend",
         listOf(ImmutableMethodParameter("Ljava/lang/Object;", null, null)), "Ljava/lang/Object;",
         AccessFlags.PUBLIC.value, null, null, MutableMethodImplementation(6)).toMutable().apply {
         addInstructionsWithLabels(0, """
@@ -21,8 +22,18 @@ class TurboStartupOfferTest {
             sget-object v2, Lsynthetic/Turbo;->INSTANCE:Lsynthetic/Turbo;
             iget-object v1, v0, Lsynthetic/Navigation;->fragment:Lsynthetic/Fragment;
             invoke-virtual {v0, v1, $modelArgument}, Lsynthetic/Navigation;->show(Lsynthetic/Fragment;Lsynthetic/Event;)V
-            return-object p1
+            $ending
         """)
+    }
+
+    @Test fun acceptsTheSharedUnitReturnOfTwitch32_3() {
+        val method = coroutine(ending = "sget-object v3, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;\n            return-object v3")
+        assertEquals(3, turboStartupDispatch(method, "Lsynthetic/Turbo;"))
+    }
+
+    @Test(expected = PatchException::class) fun rejectsWorkAfterTheDispatch() {
+        turboStartupDispatch(coroutine(ending = "sget-object v3, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;\n" +
+            "            return-object p1"), "Lsynthetic/Turbo;")
     }
 
     @Test fun resolvesOnlyTheTurboNavigationCallWithoutChangingCoroutineState() {

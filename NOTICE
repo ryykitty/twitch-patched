@@ -53,8 +53,9 @@ bounded rendition selection and broadcast timeline reconstruction. Browser
 workers, empty segment responses and external stream proxies are excluded.
 
 Hermes opcode names/operand metadata and execution/literal format references:
-Meta Platforms, Inc. and affiliates, MIT license, commit
-b054113c6dfa00cb39cc713121c8ac7be66d7fe7.
+Meta Platforms, Inc. and affiliates, MIT license, commits
+b054113c6dfa00cb39cc713121c8ac7be66d7fe7 (bytecode 98) and
+68272abc6b3079246c1972be443f595be07dde08 (bytecode 99).
 https://github.com/facebook/hermes
 BytecodeList.def, BytecodeFileFormat.h, SerializedLiteralParser.h,
 SerializedLiteralGenerator.h and ShapeTableEntry.h. The opcode schema and

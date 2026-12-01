@@ -18,7 +18,7 @@ class HermesContractsTest {
         val bundle = HermesBundle(fixture(12))
         assertThrows(IllegalArgumentException::class.java) { MetroExports(bundle).resolve("FixtureComponent", setOf("missingProp")) }
         val opcode = schema.indexOfFirst { it[0] == "CreateClosure" }
-        assertThrows(IllegalArgumentException::class.java) { HermesOpcodes.decode(byteArrayOf(opcode.toByte(), 0), 0, 2) }
+        assertThrows(IllegalArgumentException::class.java) { HermesOpcodes.of(98).decode(byteArrayOf(opcode.toByte(), 0), 0, 2) }
     }
 
     @Test fun sameNameFunctionsRequireAUniquePropertyContract() {
