@@ -33,6 +33,17 @@ private object NativeDjFlagFingerprint : Fingerprint(
     ),
 )
 
+// Twitch 32.2.0 moved the provider's read into a static helper that only the provider calls.
+private object NativeDjFlagHelperFingerprint : Fingerprint(
+    isStatic = true,
+    returnType = "Z",
+    parameters = listOf("Ltv/twitch/android/models/Playable;"),
+    filters = listOf(
+        methodCall(definingClass = "Ltv/twitch/android/models/streams/StreamModel;", name = "getChannel"),
+        methodCall(definingClass = "Ltv/twitch/android/models/channel/ChannelModel;", name = "isParticipatingDJ"),
+    ),
+)
+
 private object ClassicPlayerInactiveFingerprint : Fingerprint(
     returnType = "V",
     parameters = emptyList(),
@@ -68,11 +79,13 @@ internal fun BytecodePatchContext.restoreNativeBackgroundPlayback() {
 }
 
 private fun BytecodePatchContext.applyNativeDjFlag() {
-    val code = NativeDjFlagFingerprint.originalMethod.code()
+    val fingerprint = if (NativeDjFlagFingerprint.originalMethodOrNull != null) NativeDjFlagFingerprint
+        else NativeDjFlagHelperFingerprint
+    val code = fingerprint.originalMethod.code()
     val read = code.indexOfFirst { isDjStatus((it as? ReferenceInstruction)?.reference as? MethodReference) }
     val result = code[read + 1] as? OneRegisterInstruction
     require(code[read + 1].opcode == Opcode.MOVE_RESULT && result != null) { "Background playback: native DJ flag contract changed." }
-    NativeDjFlagFingerprint.method.replaceInstruction(read + 1, "const/16 v${result.registerA}, 0x0")
+    fingerprint.method.replaceInstruction(read + 1, "const/16 v${result.registerA}, 0x0")
 }
 
 private fun BytecodePatchContext.insertClassicPictureInPictureAudio() {

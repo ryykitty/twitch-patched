@@ -9,14 +9,16 @@ internal class HermesBundle(val bytes: ByteArray) {
     val functions: List<Function>
     val strings: List<String>
     val global: Int
+    val opcodes: HermesOpcodes
     private val literals: Int
     private val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
 
     init {
         require(bytes.size in 148..64 * 1024 * 1024) { "Hermes bundle: invalid size." }
-        require(buffer.getLong(0) == 0x1f1903c103bc1fc6L && word(8) == 98) {
-            "Modern Twitch hooks require the inspected Hermes 98 execution format."
+        require(buffer.getLong(0) == 0x1f1903c103bc1fc6L && word(8) in HermesOpcodes.VERSIONS) {
+            "Modern Twitch hooks require an inspected Hermes execution format: ${HermesOpcodes.VERSIONS.joinToString()}."
         }
+        opcodes = HermesOpcodes.of(word(8))
         require(word(32) == bytes.size) { "Hermes bundle: length mismatch." }
         val digest = MessageDigest.getInstance("SHA-1").digest(bytes.copyOfRange(0, bytes.size - 20))
         require(digest.contentEquals(bytes.copyOfRange(bytes.size - 20, bytes.size))) {
@@ -71,7 +73,7 @@ internal class HermesBundle(val bytes: ByteArray) {
 
     val metroIndex by lazy { MetroIndex(this) }
 
-    fun instructions(fn: Function): List<HermesInstruction> = HermesOpcodes.decode(bytes, fn.offset, fn.size)
+    fun instructions(fn: Function): List<HermesInstruction> = opcodes.decode(bytes, fn.offset, fn.size)
     fun objectLiteral(shape: Int, offset: Int): Map<String, Any?> {
         val keys = aligned(literals + word(80))
         val shapes = aligned(keys + word(84))
