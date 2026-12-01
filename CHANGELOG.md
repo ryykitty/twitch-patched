@@ -1,3 +1,11 @@
+## [1.6.0-dev.2](https://github.com/ryykitty/twitch-patched/compare/v1.6.0-dev.1...v1.6.0-dev.2) (2026-12-01)
+
+### App Support
+
+* support Twitch 32.1.0 ([b11d32d](https://github.com/ryykitty/twitch-patched/commit/b11d32d0a0b01a6d44a32b9f180f40e841538d68))
+* support Twitch 32.2.0 ([d84668c](https://github.com/ryykitty/twitch-patched/commit/d84668c9ce85f0ac875beaca3332841ecc190ffc))
+* support Twitch 32.3.0 ([755375c](https://github.com/ryykitty/twitch-patched/commit/755375c9cf452d202ab80448511f9ec44d258c3b))
+
 ## [1.6.0-dev.1](https://github.com/ryykitty/twitch-patched/compare/v1.5.0...v1.6.0-dev.1) (2026-11-02)
 
 ### Bug Fixes
