@@ -23,10 +23,15 @@ internal val reactNativeTurboPatch = resourcePatch {
         appendReactAdapter("TheatreSDAUpsell", setOf("useTurboUpsell", "onOpenTurboTray", "hasTurbo", "SDAUpsellOverlay"), 1)
         val bundle = twitchBundle()
         val exports = MetroExports(bundle)
-        val highlight = exports.resolveDeferred("DropsHighlightRenderer", setOf("useDropsHighlightContext", "claimReward", "useTurboInfo"))
-        MetroRegistrations(bundle).requireRenderer("DropsHighlightRenderer", "dropsHighlightRegistration")
-        exports.requireNestedContract("DropsHighlightRenderer", setOf("highlight-drops-turbo", "highlight-drops-claim", "openTurboOrWeb"))
-        appendPromotionAdapter(highlight, "drops-turbo.js", registration = "dropsHighlightRegistration")
+        // Twitch 32.2.0 removed the Turbo and claim buttons from the drops highlight.
+        if ("highlight-drops-turbo" in bundle.strings) {
+            val highlight = exports.resolveDeferred("DropsHighlightRenderer",
+                setOf("useDropsHighlightContext", "claimReward", "useTurboInfo"))
+            MetroRegistrations(bundle).requireRenderer("DropsHighlightRenderer", "dropsHighlightRegistration")
+            exports.requireNestedContract("DropsHighlightRenderer",
+                setOf("highlight-drops-turbo", "highlight-drops-claim", "openTurboOrWeb"))
+            appendPromotionAdapter(highlight, "drops-turbo.js", registration = "dropsHighlightRegistration")
+        }
         val card = exports.resolveMemo("DropProgressCard", "DropProgressCardImpl", setOf("tier", "onClaim", "onOpenTurbo", "hasTurbo", "-turbo"))
         appendPromotionAdapter(card, "drops-turbo.js", true)
     }

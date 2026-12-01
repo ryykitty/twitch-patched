@@ -41,8 +41,9 @@ internal fun BytecodePatchContext.injectMetadataActions(owner: MutableClass, con
     require(listOf(buttons, callback).all { AccessFlags.PUBLIC.isSet(it.accessFlags) } &&
         AccessFlags.PUBLIC.isSet(constructor.accessFlags)) { "UI settings: metadata state access changed." }
     val renderer = MetadataRendererFingerprint(contract.concrete).matchAll().map { it.originalMethod }.filter {
-        it.returnType == "V" && it.parameterTypes.size == 8 &&
-            it.parameterTypes[1] == model.type && it.parameterTypes[6].toString() == contract.composer &&
+        // Twitch 32.2.0 added a flag parameter, which keeps the composer second to last.
+        it.returnType == "V" && it.parameterTypes.size in 8..9 &&
+            it.parameterTypes[1] == model.type && it.parameterTypes[it.parameterTypes.size - 2].toString() == contract.composer &&
             AccessFlags.STATIC.isSet(it.accessFlags)
     }.uniqueHook("fullscreen metadata renderer")
     val gift = MetadataGiftActionFingerprint.originalMethod

@@ -19,7 +19,7 @@ internal val reactNativeStreamAdsPatch = resourcePatch {
         exports.requireFunctionContract("useWelcomeBannerState", 2,
             setOf("subscribe", "getState", "playing", "ad", "adFormat", "rollType"))
         exports.resolveMemo("WelcomeBanner", "WelcomeBannerImpl",
-            setOf("channelName", "isPreroll", "isLandscape", "playerWidth", "formatMessage",
+            setOf("channelName", "isPreroll", "playerWidth", "formatMessage",
                 "Welcome! This ad supports {channelName}", "Thanks for watching this ad to support {channelName}"))
         exports.requireFunctionContract("TheatreContent", null,
             setOf("useWelcomeBannerState", "isShowing", "useTheatreLayout", "showStripWelcomeBanner",
