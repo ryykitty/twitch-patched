@@ -10,8 +10,13 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -54,6 +59,73 @@ internal fun nativeFeedRestoration(stop: Method): MethodReference {
     }.uniqueHook("native preferred-theme restoration")
 }
 
+private val Instruction.methodReference get() = (this as? ReferenceInstruction)?.reference as? MethodReference
+private val Instruction.fieldReference get() = (this as? ReferenceInstruction)?.reference as? FieldReference
+
+private fun Instruction.invokes(opcode: Opcode, vararg registers: Int): MethodReference? {
+    if (this.opcode != opcode) return null
+    val invoke = this as FiveRegisterInstruction
+    val actual = listOf(invoke.registerC, invoke.registerD, invoke.registerE, invoke.registerF, invoke.registerG)
+        .take(invoke.registerCount)
+    return methodReference.takeIf { actual == registers.toList() }
+}
+
+/**
+ * Returns the helper's activity holder field when the restoration ends with the guarded activity block
+ * `holder = this.field; if (holder == null) return; activity = (ViewerLandingActivity) holder` followed by one of two
+ * contiguous restorations: 32.3.0 calls `activity.restore()` and returns; 32.4.0 calls `activity.restore(false, false)`,
+ * then applies a new theme state built from `SYSTEM_DEFAULT` to the activity's theme view model and returns.
+ */
+internal fun preferredThemeHolder(restore: Method, activity: String): FieldReference? {
+    val code = restore.code()
+    val cast = code.withIndex().singleOrNull { (_, instruction) ->
+        instruction.opcode == Opcode.CHECK_CAST && (instruction as ReferenceInstruction).reference.toString() == activity
+    } ?: return null
+    val receiver = (cast.value as OneRegisterInstruction).registerA
+    val load = code.getOrNull(cast.index - 2)?.takeIf { it.opcode == Opcode.IGET_OBJECT } as? TwoRegisterInstruction
+    val guard = code.getOrNull(cast.index - 1)?.takeIf { it.opcode == Opcode.IF_EQZ } as? OffsetInstruction
+    val holder = (load as? ReferenceInstruction)?.reference as? FieldReference
+    val self = restore.implementation!!.registerCount - restore.parameterTypes.size - 1
+    if (load == null || guard == null || holder?.definingClass != restore.definingClass || load.registerA != receiver ||
+        load.registerB != self || (guard as OneRegisterInstruction).registerA != receiver) return null
+    val offsets = code.runningFold(0) { offset, instruction -> offset + instruction.codeUnits }
+    if (offsets[cast.index - 1] + guard.codeOffset != offsets[code.lastIndex] || code.last().opcode != Opcode.RETURN_VOID)
+        return null
+    return holder.takeIf { restoresFromCast(code.drop(cast.index + 1), receiver, activity) }
+}
+
+private fun restoresFromCast(tail: List<Instruction>, receiver: Int, activity: String): Boolean {
+    fun MethodReference?.on(type: String, vararg parameters: String) = this != null && definingClass == type &&
+        parameterTypes.map { it.toString() } == parameters.toList()
+
+    tail.getOrNull(0)?.invokes(Opcode.INVOKE_VIRTUAL, receiver)?.let { legacy ->
+        return legacy.on(activity) && legacy.returnType == "V" && tail.size == 2 && tail[1].opcode == Opcode.RETURN_VOID
+    }
+    if (tail.size != 9 || tail[0].opcode != Opcode.CONST_4 || (tail[0] as NarrowLiteralInstruction).narrowLiteral != 0)
+        return false
+    val flag = (tail[0] as OneRegisterInstruction).registerA
+    if (flag == receiver) return false
+    val call = tail[1].invokes(Opcode.INVOKE_VIRTUAL, receiver, flag, flag)
+    if (!call.on(activity, "Z", "Z") || call!!.returnType != "V") return false
+    val getter = tail[2].invokes(Opcode.INVOKE_VIRTUAL, receiver)
+    if (!getter.on(activity) || !getter!!.returnType.startsWith("L") || tail[3].opcode != Opcode.MOVE_RESULT_OBJECT)
+        return false
+    val model = (tail[3] as OneRegisterInstruction).registerA
+    if (tail[4].opcode != Opcode.NEW_INSTANCE) return false
+    val state = (tail[4] as OneRegisterInstruction).registerA
+    val stateType = (tail[4] as ReferenceInstruction).reference.toString()
+    val theme = tail[5].fieldReference?.takeIf {
+        tail[5].opcode == Opcode.SGET_OBJECT && it.name == "SYSTEM_DEFAULT" && it.type == it.definingClass
+    } ?: return false
+    val themeRegister = (tail[5] as OneRegisterInstruction).registerA
+    if (setOf(model, state, themeRegister).size != 3) return false
+    val constructor = tail[6].invokes(Opcode.INVOKE_DIRECT, state, themeRegister)
+    if (constructor?.name != "<init>" || !constructor.on(stateType, theme.type) || constructor.returnType != "V") return false
+    val apply = tail[7].invokes(Opcode.INVOKE_VIRTUAL, model, state)
+    return apply != null && apply.definingClass == getter.returnType && apply.returnType == "V" &&
+        apply.parameterTypes.size == 1 && tail[8].opcode == Opcode.RETURN_VOID
+}
+
 internal fun BytecodePatchContext.restoreNativeFeedTheme() {
     val home = classDefBy("Ltv/twitch/android/feature/discovery/feed/tab/DiscoveryFeedHomeFragment;")
     val stop = home.methods.filter { it.name == "onStop" && it.isInstance(emptyList(), "V") }
@@ -63,15 +135,8 @@ internal fun BytecodePatchContext.restoreNativeFeedTheme() {
     val helper = mutableClassDefBy(restoreCall.definingClass)
     val restore = helper.methods.single { it.reference == restoreCall.toString() }
     val activityType = "Ltv/twitch/android/feature/viewer/landing/ViewerLandingActivity;"
-    require(restore.references().filterIsInstance<MethodReference>().any {
-        it.definingClass == activityType && it.parameterTypes.isEmpty() && it.returnType == "V"
-    }) { "Feed theme: preferred-theme restoration changed." }
-    val holder = restore.code().withIndex().filter { (_, instruction) ->
-        instruction.opcode == Opcode.CHECK_CAST &&
-            (instruction as? ReferenceInstruction)?.reference.toString() == activityType
-    }.uniqueHook("native feed activity holder")
-    val field = ((restore.code()[holder.index - 2] as ReferenceInstruction).reference as FieldReference)
-    require(field.definingClass == helper.type) { "Feed theme: activity holder changed." }
+    val field = preferredThemeHolder(restore, activityType)
+        ?: error("Feed theme: preferred-theme restoration changed.")
     val forced = helper.methods.filter { method ->
         AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
             method.references().filterIsInstance<FieldReference>().any { it.name == "DARK" && it.type == it.definingClass }
