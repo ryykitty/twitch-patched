@@ -24,10 +24,34 @@
   ],
   "targets": [
     {
+      "versionName": "32.4.0",
+      "versionCode": 3204006,
+      "status": "supported",
+      "primary": true,
+      "evaluatedAbis": [
+        "arm64-v8a"
+      ],
+      "deviceAndroidApis": null,
+      "original": {
+        "bundleSha256": "db42fe7cec8b6f0180caf303da7f4a5fe895800efa4dfd8c0ead0de2a6cd7621",
+        "baseSha256": "ca9768dcc7f86600337da7a8dd78b35f0ef714fe357ba6e9231ee868ff594176",
+        "signerCertificateSha256": "1338f9b049893cc70b78432a177582f90bd4bc6296ea4ed35bcc7df59687ac53"
+      },
+      "verification": {
+        "evidence": "All twelve default patches applied with fingerprint validation on the APKPure split bundle (base, arm64-v8a, xhdpi). The React Native bundle uses Hermes bytecode 99. The same patch bundle still applies all twelve to the 32.3.0 split bundle. Full DEX rebuild and SDK audit were not run for this target.",
+        "deviceAcceptance": "Device testing pending for this build."
+      },
+      "evaluatedArtifact": {
+        "date": "2026-12-10",
+        "build": "Morphe Desktop CLI 2.6.3",
+        "patchesApplied": 12
+      }
+    },
+    {
       "versionName": "32.3.0",
       "versionCode": 3203006,
       "status": "supported",
-      "primary": true,
+      "primary": false,
       "evaluatedAbis": [
         "arm64-v8a"
       ],
