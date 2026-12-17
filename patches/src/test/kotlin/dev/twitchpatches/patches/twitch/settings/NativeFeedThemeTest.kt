@@ -183,8 +183,9 @@ class NativeFeedThemeTest {
     @Test fun clearsEveryFeedChromeFlagBeforePosting() {
         for (parameters in listOf(listOf("Z"), listOf("Z", "Z"))) {
             val method = bridge("setFeedChromeTheme", parameters, postsToUiThread).apply { clearFeedChromeFlags() }
-            val registers = method.implementation!!.registerCount
-            val cleared = method.implementation!!.instructions.take(parameters.size).map {
+            val implementation = method.implementation ?: error("bridge has no code")
+            val registers = implementation.registerCount
+            val cleared = implementation.instructions.take(parameters.size).map {
                 assertEquals(Opcode.CONST_4, it.opcode)
                 assertEquals(0, (it as NarrowLiteralInstruction).narrowLiteral)
                 (it as OneRegisterInstruction).registerA

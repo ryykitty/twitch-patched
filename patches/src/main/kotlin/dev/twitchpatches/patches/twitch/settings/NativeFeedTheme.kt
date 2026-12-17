@@ -85,7 +85,8 @@ internal fun preferredThemeHolder(restore: Method, activity: String): FieldRefer
     val load = code.getOrNull(cast.index - 2)?.takeIf { it.opcode == Opcode.IGET_OBJECT } as? TwoRegisterInstruction
     val guard = code.getOrNull(cast.index - 1)?.takeIf { it.opcode == Opcode.IF_EQZ } as? OffsetInstruction
     val holder = (load as? ReferenceInstruction)?.reference as? FieldReference
-    val self = restore.implementation!!.registerCount - restore.parameterTypes.size - 1
+    val implementation = restore.implementation ?: return null
+    val self = implementation.registerCount - restore.parameterTypes.size - 1
     if (load == null || guard == null || holder?.definingClass != restore.definingClass || load.registerA != receiver ||
         load.registerB != self || (guard as OneRegisterInstruction).registerA != receiver) return null
     val offsets = code.runningFold(0) { offset, instruction -> offset + instruction.codeUnits }
@@ -106,10 +107,10 @@ private fun restoresFromCast(tail: List<Instruction>, receiver: Int, activity: S
     val flag = (tail[0] as OneRegisterInstruction).registerA
     if (flag == receiver) return false
     val call = tail[1].invokes(Opcode.INVOKE_VIRTUAL, receiver, flag, flag)
-    if (!call.on(activity, "Z", "Z") || call!!.returnType != "V") return false
+    if (call == null || !call.on(activity, "Z", "Z") || call.returnType != "V") return false
     val getter = tail[2].invokes(Opcode.INVOKE_VIRTUAL, receiver)
-    if (!getter.on(activity) || !getter!!.returnType.startsWith("L") || tail[3].opcode != Opcode.MOVE_RESULT_OBJECT)
-        return false
+    if (getter == null || !getter.on(activity) || !getter.returnType.startsWith("L") ||
+        tail[3].opcode != Opcode.MOVE_RESULT_OBJECT) return false
     val model = (tail[3] as OneRegisterInstruction).registerA
     if (tail[4].opcode != Opcode.NEW_INSTANCE) return false
     val state = (tail[4] as OneRegisterInstruction).registerA
