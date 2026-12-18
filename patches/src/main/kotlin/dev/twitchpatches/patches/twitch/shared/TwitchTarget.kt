@@ -15,9 +15,14 @@ object TwitchTarget {
         appIconColor = 0x9146FF,
         targets = listOf(
             AppTarget(
-                version = "32.3.0",
+                version = "32.4.0",
                 isExperimental = false,
                 description = "Latest stable Twitch release. ARM64 build verification.",
+            ),
+            AppTarget(
+                version = "32.3.0",
+                isExperimental = false,
+                description = "ARM64 build verification.",
             ),
             AppTarget(
                 version = "32.2.0",
