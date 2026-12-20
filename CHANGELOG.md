@@ -1,3 +1,13 @@
+## [1.6.0-dev.3](https://github.com/ryykitty/twitch-patched/compare/v1.6.0-dev.2...v1.6.0-dev.3) (2026-12-20)
+
+### Bug Fixes
+
+* remove non-null assertions from Twitch 32.4.0 feed theme hooks ([fcac0ca](https://github.com/ryykitty/twitch-patched/commit/fcac0ca7c6d5034b6b5714e4e0a1d3de0e51ab2e))
+
+### App Support
+
+* support Twitch 32.4.0 ([021587a](https://github.com/ryykitty/twitch-patched/commit/021587ae38b5f77d48d8a667cba7733ab08432d4))
+
 ## [1.6.0-dev.2](https://github.com/ryykitty/twitch-patched/compare/v1.6.0-dev.1...v1.6.0-dev.2) (2026-12-01)
 
 ### App Support
