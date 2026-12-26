@@ -31,7 +31,7 @@
       "evaluatedAbis": [
         "arm64-v8a"
       ],
-      "deviceAndroidApis": null,
+      "deviceAndroidApis": 37,
       "original": {
         "bundleSha256": "c5cb79e17d6819d3740987db968b9ada4981a749c54794d0aef46dc000cd12a1",
         "baseSha256": "ff34c385897ad30002684c7504a5796e1078ed30710b7b543607ad931380d715",
@@ -39,7 +39,7 @@
       },
       "verification": {
         "evidence": "All twelve default patches applied with fingerprint validation on the APKPure split bundle (base, arm64-v8a, xhdpi). The React Native bundle uses Hermes bytecode 99. The same patch bundle still applies all twelve to the 32.4.0 split bundle. Full DEX rebuild and SDK audit were not run for this target.",
-        "deviceAcceptance": "Device testing pending for this build."
+        "deviceAcceptance": "Runs on a OnePlus phone with Android 17: more than 40 minutes of normal use without crashes. The patch settings were not checked one by one."
       },
       "evaluatedArtifact": {
         "date": "2026-12-24",
