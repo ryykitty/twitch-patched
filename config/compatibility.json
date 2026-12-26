@@ -24,10 +24,34 @@
   ],
   "targets": [
     {
+      "versionName": "32.5.0",
+      "versionCode": 3205006,
+      "status": "supported",
+      "primary": true,
+      "evaluatedAbis": [
+        "arm64-v8a"
+      ],
+      "deviceAndroidApis": 37,
+      "original": {
+        "bundleSha256": "c5cb79e17d6819d3740987db968b9ada4981a749c54794d0aef46dc000cd12a1",
+        "baseSha256": "ff34c385897ad30002684c7504a5796e1078ed30710b7b543607ad931380d715",
+        "signerCertificateSha256": "1338f9b049893cc70b78432a177582f90bd4bc6296ea4ed35bcc7df59687ac53"
+      },
+      "verification": {
+        "evidence": "All twelve default patches applied with fingerprint validation on the APKPure split bundle (base, arm64-v8a, xhdpi). The React Native bundle uses Hermes bytecode 99. The same patch bundle still applies all twelve to the 32.4.0 split bundle. Full DEX rebuild and SDK audit were not run for this target.",
+        "deviceAcceptance": "Runs on a OnePlus phone with Android 17: more than 40 minutes of normal use without crashes. The patch settings were not checked one by one."
+      },
+      "evaluatedArtifact": {
+        "date": "2026-12-24",
+        "build": "Morphe Desktop CLI 2.8.0",
+        "patchesApplied": 12
+      }
+    },
+    {
       "versionName": "32.4.0",
       "versionCode": 3204006,
       "status": "supported",
-      "primary": true,
+      "primary": false,
       "evaluatedAbis": [
         "arm64-v8a"
       ],

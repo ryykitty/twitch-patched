@@ -44,6 +44,7 @@ The patch bundle declares the following Twitch targets.
 
 | Version | Version code | Status |
 | --- | --- | --- |
+| 32.5.0 | 3205006 | Stable |
 | 32.4.0 | 3204006 | Stable |
 | 32.3.0 | 3203006 | Stable |
 | 32.2.0 | 3202006 | Stable |
